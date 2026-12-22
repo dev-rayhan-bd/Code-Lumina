@@ -1,6 +1,19 @@
 # Code Lumina API
 
+## Summary
+
 Code Lumina is an AI-assisted security auditor for Node.js code. This repository contains the backend REST API. It sends submitted code to Llama 3.3 70B (hosted on Groq), returns the vulnerabilities found with a rating and suggested fixes, and measures how accurate the model is against labelled samples.
+
+## Who it is for
+
+| Who | Why they would use it |
+| --- | --- |
+| Node.js developers | Get a quick security check on a snippet, with suggested fixes, before code review or release |
+| Students and new developers | Learn to recognise common vulnerabilities, such as SQL injection and XSS, in their own code |
+| Security researchers | Measure how reliably an LLM detects vulnerabilities, using labelled samples and standard metrics |
+| Project administrators | Manage users, verify reviews and monitor results in one place |
+
+Code Lumina supports manual review and dedicated security tools; it does not replace them. The model can miss real issues or report false ones. Submitted code is sent to Groq for analysis, so do not submit secrets or code you are not allowed to share.
 
 ## Features
 
@@ -204,6 +217,22 @@ Each audit is classified by comparing the submitted label with whether the model
 | `Safe` | False positive (FP) | True negative (TN) |
 
 `GET /review/analytics` returns these counts and the metrics calculated from them, across all users' submissions.
+
+## Challenges and solutions
+
+| Challenge | How it is handled |
+| --- | --- |
+| **False alarms:** a model asked to find problems may flag safe code | The prompt asks only for realistically exploitable issues, and for an empty list and a rating of 10 when code is secure |
+| **Inconsistent output:** AI responses can vary in format or leave fields out | Groq's JSON mode is used, and missing fields get default values before saving |
+| **Repeatability:** the same code can get different answers | Temperature is set to 0 to reduce variation, and repeat submissions are numbered so runs can be compared |
+| **Proving accuracy:** an AI answer alone does not show whether it is right | Every submission carries a known label, which gives a confusion matrix and accuracy, precision, recall and F1 score |
+| **Separate frontend and API domains:** browsers restrict cross-site cookies | Production cookies use `Secure` and `SameSite=None`, with an explicit list of allowed origins |
+
+### Current limitations
+
+- Audits are designed for Node.js code, one snippet at a time.
+- The format of the model's response is not strictly validated, and a missing rating is saved as 10.
+- There is no automated test suite yet.
 
 ## Project structure
 
